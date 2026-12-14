@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Custom Wokwi Parts · Slatorium Robotics</title>
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<header class="site">
+  <div class="bar">
+    <a class="brand" href="../index.html">Slatorium Robotics</a>
+    <nav class="main"><a href="../index.html">Home</a><a href="index.html" aria-current="page">Wokwi Parts</a><a href="../isaac-sim/index.html">Isaac Sim</a><a class="yt" href="https://github.com/slatorium/slatorium-robotics">GitHub ↗</a><a class="yt" href="https://www.youtube.com/@slatorium">YouTube ↗</a></nav>
+  </div>
+</header>
+<div class="layout has-toc">
+  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ol><li><a href="#the-parts">The parts</a></li><li><a href="#adding-a-part-to-a-wokwi-project">Adding a part to a Wokwi project</a></li><li><a href="#the-projects">The projects</a></li><li><a href="#limits">Limits</a></li><li><a href="#files">Files</a></li></ol></nav>
+  <main class="content">
+<h1 id="custom-wokwi-parts">Custom Wokwi Parts</h1>
+<p>Wokwi custom chips for simulating small battery-powered ESP32-S3 robots:
+the battery, regulators, motor driver, motors, servo and a thumbstick with
+proportional movement. Wokwi's built-in parts don't cover these: it has no
+DC motor or H-bridge, its joystick only reports full deflection, and its
+resistors don't make analog voltage dividers.</p>
+<p>The parts come in three project folders, one per topic. Each folder is a
+complete Wokwi project's parts plus its <code>diagram.json</code>, so it holds every
+part that project uses, even where another folder has the same one.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Project</th>
+<th>Folder</th>
+<th>Parts</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>B: battery power</strong></td>
+<td><a href="#b-battery-power"><code>B-battery-power/</code></a></td>
+<td>Battery, MPM3610, voltage divider (+ Wokwi's own joystick)</td>
+</tr>
+<tr>
+<td><strong>C: button and servo</strong></td>
+<td><a href="#c-button-and-servo"><code>C-button-servo/</code></a></td>
+<td>Battery, MPM3610, UBEC, 1000 µF capacitor, servo (+ Wokwi's push button)</td>
+</tr>
+<tr>
+<td><strong>D: thumbstick diwheel</strong></td>
+<td><a href="#d-thumbstick-diwheel"><code>D-thumbstick-diwheel/</code></a></td>
+<td>Battery, MPM3610, DRV8833, two DC motors, thumbstick</td>
+</tr>
+</tbody>
+</table></div>
+<p>Each part is two files, <code>&lt;name&gt;.chip.c</code> and <code>&lt;name&gt;.chip.json</code>. Most of
+them draw a small live display on the part (voltage, angle, RPM or stick
+position), and many have sliders you can move while the simulation runs.</p>
+<h2 id="the-parts">The parts</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Part</th>
+<th>File (first project it's in)</th>
+<th>Pins</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2S Li-ion battery</td>
+<td><a href="B-battery-power/battery-2s.chip.c"><code>battery-2s</code></a></td>
+<td>VBAT, GND</td>
+<td>7.4 V pack. Sliders for pack voltage (3.0–8.4 V) and an on/off switch. Charge bar: green above 7.0 V, amber to 6.4 V, red below</td>
+</tr>
+<tr>
+<td>MPM3610 3.3 V buck (Adafruit #4683)</td>
+<td><a href="B-battery-power/mpm3610.chip.c"><code>mpm3610</code></a></td>
+<td>VIN, GND, VOUT</td>
+<td>Holds 3.3 V from 4.5 V in; shuts off below 3.9 V (under-voltage lockout); warns above 21 V</td>
+</tr>
+<tr>
+<td>5 V UBEC (Adafruit #1385)</td>
+<td><a href="C-button-servo/ubec-5v.chip.c"><code>ubec-5v</code></a></td>
+<td>VIN, GND, VOUT</td>
+<td>Holds 5.0 V from about 6.1 V in; sags below that (dropout); off below 3 V</td>
+</tr>
+<tr>
+<td>Voltage divider</td>
+<td><a href="B-battery-power/voltage-divider.chip.c"><code>voltage-divider</code></a></td>
+<td>IN, GND, OUT</td>
+<td>Two resistors, default 100 k / 33 k, for reading a battery on an ADC pin</td>
+</tr>
+<tr>
+<td>1000 µF capacitor</td>
+<td><a href="C-button-servo/capacitor-1000uf.chip.c"><code>capacitor-1000uf</code></a></td>
+<td>POS, NEG</td>
+<td>Can't show current, but shows <code>REV</code> if wired backwards and <code>OVER</code> above its voltage rating</td>
+</tr>
+<tr>
+<td>Hobby servo (MG90D)</td>
+<td><a href="C-button-servo/servo.chip.c"><code>servo</code></a></td>
+<td>PWM, V+, GND</td>
+<td>Turns at a real servo's speed; slows on low voltage, stops with no power, holds with no signal. Animates on the ESP32-S3, unlike Wokwi's built-in servo</td>
+</tr>
+<tr>
+<td>DRV8833 (Adafruit #3297)</td>
+<td><a href="D-thumbstick-diwheel/drv8833.chip.c"><code>drv8833</code></a></td>
+<td>SLP, AIN1/2, BIN1/2, FLT, VM, GND, outputs</td>
+<td>Dual H-bridge with the datasheet truth table, SLP sleep, open-drain FLT (fault slider) and VM under-voltage lockout</td>
+</tr>
+<tr>
+<td>DC motor</td>
+<td><a href="D-thumbstick-diwheel/dc-motor.chip.c"><code>dc-motor</code></a></td>
+<td>M1, M2, ENCA, ENCB</td>
+<td>Spin-up and coast-down, PWM averaging, quadrature encoder outputs, load slider (100 % = stall)</td>
+</tr>
+<tr>
+<td>Thumbstick</td>
+<td><a href="D-thumbstick-diwheel/thumbstick.chip.c"><code>thumbstick</code></a></td>
+<td>VCC, GND, SW, VRY, VRX</td>
+<td>X/Y sliders for <strong>any</strong> position from −100 to 100 %, plus press. Optional noise and off-centre rest position</td>
+</tr>
+</tbody>
+</table></div>
+<p>Settings marked as attributes go in the part's <code>attrs</code> in <code>diagram.json</code>.
+For example, a slower motor with a finer encoder:</p>
+<pre><code class="language-json">{ &quot;type&quot;: &quot;chip-dc-motor&quot;, &quot;id&quot;: &quot;motorL&quot;, &quot;attrs&quot;: { &quot;rpm&quot;: &quot;120&quot;, &quot;ppr&quot;: &quot;40&quot; } }
+</code></pre>
+<p>The comment block at the top of each <code>.chip.c</code> file lists every pin,
+control and attribute.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Attributes (defaults)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>battery-2s</code></td>
+<td><code>voltage</code> (7.4), <code>switch</code> (1)</td>
+</tr>
+<tr>
+<td><code>mpm3610</code></td>
+<td><code>vout</code> (3.3), <code>vinMin</code> (4.5), <code>uvlo</code> (3.9)</td>
+</tr>
+<tr>
+<td><code>ubec-5v</code></td>
+<td><code>vout</code> (5.0), <code>dropout</code> (1.1)</td>
+</tr>
+<tr>
+<td><code>voltage-divider</code></td>
+<td><code>rTop</code> (100000), <code>rBottom</code> (33000)</td>
+</tr>
+<tr>
+<td><code>capacitor-1000uf</code></td>
+<td><code>rating</code> (10)</td>
+</tr>
+<tr>
+<td><code>servo</code></td>
+<td><code>minUs</code> (600), <code>maxUs</code> (2400), <code>speed</code> (600 °/s)</td>
+</tr>
+<tr>
+<td><code>dc-motor</code></td>
+<td><code>rpm</code> (200), <code>ppr</code> (20), <code>tauMs</code> (150), <code>coastMs</code> (400)</td>
+</tr>
+<tr>
+<td><code>thumbstick</code></td>
+<td><code>vref</code> (5.0), <code>invertX</code>, <code>invertY</code> (0), <code>noise</code> (0), <code>centerX</code>, <code>centerY</code> (0)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="adding-a-part-to-a-wokwi-project">Adding a part to a Wokwi project</h2>
+<ol>
+<li>Open your project on <a href="https://wokwi.com">wokwi.com</a>.</li>
+<li>Open the file tabs' drop-down menu (the arrow next to the tabs) and choose
+   <strong>New file...</strong> (or <strong>Upload file(s)...</strong> to add the downloaded files).
+   Name it exactly as in this folder, e.g. <code>servo.chip.json</code>, and paste in
+   that file's contents. Do the same for <code>servo.chip.c</code>.</li>
+<li>In <code>diagram.json</code>, add the part with the type <code>chip-</code> plus its name,
+   e.g. <code>{ "type": "chip-servo", "id": "servo1", "top": 0, "left": 300, "attrs": {} }</code>.</li>
+<li>Wire it in the diagram editor like any other part, then start the
+   simulation. Wokwi compiles the chip when the simulation starts. Click a
+   part to open its sliders. The <strong>Chips Console</strong> shows each part's messages.</li>
+</ol>
+<h2 id="the-projects">The projects</h2>
+<p>Each folder's <code>diagram.json</code> is the wiring for that project. To rebuild it on
+<a href="https://wokwi.com">wokwi.com</a>: start a new ESP32-S3 project, replace its
+<code>diagram.json</code> with the folder's, add every <code>.chip.c</code> and <code>.chip.json</code> from
+the folder as above, and add your sketch.</p>
+<h3 id="b-battery-power">B: battery power</h3>
+<p>Files: <a href="B-battery-power/diagram.json"><code>diagram.json</code></a>,
+<code>battery-2s</code>, <code>mpm3610</code>, <code>voltage-divider</code> (<code>.chip.c</code> + <code>.chip.json</code> each).</p>
+<p>A 2S battery feeds the MPM3610, which powers the ESP32-S3 through its 3V3
+pin. The voltage divider brings the battery voltage down to GPIO1 so the
+sketch can read it. Wokwi's analog joystick is on GPIO3 / GPIO8, with its
+button on GPIO18.</p>
+<h3 id="c-button-and-servo">C: button and servo</h3>
+<p>Files: <a href="C-button-servo/diagram.json"><code>diagram.json</code></a>,
+<code>battery-2s</code>, <code>mpm3610</code>, <code>ubec-5v</code>, <code>capacitor-1000uf</code>, <code>servo</code>.</p>
+<p>The battery feeds the MPM3610 (logic) and the UBEC (servo power), with the
+1000 µF capacitor across the servo's 5 V. A push button on GPIO16 toggles the
+servo, whose signal is on GPIO41.</p>
+<h3 id="d-thumbstick-diwheel">D: thumbstick diwheel</h3>
+<p>Files: <a href="D-thumbstick-diwheel/diagram.json"><code>diagram.json</code></a>,
+<code>battery-2s</code>, <code>mpm3610</code>, <code>drv8833</code>, <code>dc-motor</code>, <code>thumbstick</code>.</p>
+<p>The thumbstick (GPIO3 / GPIO8, button on GPIO18) drives two DC motors
+through the DRV8833: left motor on GPIO4 / GPIO5, right on GPIO6 / GPIO7,
+SLP on GPIO9 and FLT on GPIO10. The battery feeds the DRV8833's VM directly
+and the ESP32-S3 through the MPM3610. The diagram sets a little noise and an
+off-centre rest position on the stick, like a real one.</p>
+<h2 id="limits">Limits</h2>
+<ul>
+<li>Wokwi doesn't simulate current, so nothing here shows a voltage dip, a
+  stalled motor's current draw or a battery running down under load.</li>
+<li>Wokwi doesn't simulate Bluetooth on the ESP32, so the robots' BLE link
+  can't run in it.</li>
+</ul><section class="files"><h2 id="files">Files</h2><a class="button" href="../downloads/wokwi-parts.zip">Download all (wokwi-parts.zip)</a><table><thead><tr><th>File</th><th>Size</th></tr></thead><tbody><tr><td><a href="B-battery-power/battery-2s.chip.c"><code>B-battery-power/battery-2s.chip.c</code></a> · <a href="https://github.com/slatorium/slatorium-robotics/blob/main/wokwi-parts/B-battery-power/battery-2s.chip.c">view</a></td><td class="size">4.5 KB</td></tr><tr><td><a href="B-battery-power/battery-2s.chip.json"><code>B-battery-power/battery-2s.chip.json</code></a> · <a href="https://github.com/slatorium/slatorium-robotics/blob/main/wokwi-parts/B-battery-power/battery-2s.chip.json">view</a></td><td class="size">546 B</td></tr><tr><td><a href="B-battery-power/diagram.json"><code>B-battery-power/diagram.json</code></a> · <a href="https://github.com/slatorium/slatorium-robotics/blob/main/wokwi-parts/B-battery-power/diagram.json">view</a></td><td class="size">1.8 KB</td></tr><tr><td><a href="B-battery-power/mpm3610.chip.c"><code>B-battery-power/mpm3610.chip.c</code></a> · <a href="https://github.com/slatorium/slatorium-robotics/blob/main/wokwi-parts/B-battery-power/mpm3610.chip.c">view</a></td><td class="size">5.4 KB</td></tr><tr><td><a href="B-battery-power/mpm3610.chip.json"><code>B-battery-power/mpm3610.chip.json</code></a> · <a href="https://github.com/slatorium/slatorium-robotics/blob/main/wokwi-parts/B-battery-power/mpm3610.chip.json">view</a></td><td class="size">192 B</td></tr><tr><td><a href="B-battery-power/voltage-divider.chip.c"><code>B-battery-power/voltage-divider.chip.c</code></a> · <a href="https://github.com/slatorium/slatorium-robotics/blob/main/wokwi-parts/B-battery-power/voltage-divider.chip.c">view</a></td><td class="size">4.1 KB</td></tr><tr><td><a href="B-battery-power/voltage-divider.chip.json"><code>B-battery-power/voltage-divider.chip.json</code></a> · <a href="https://github.com/slatorium/slatorium-robotics/blob/main/wokwi-parts/B-battery-power/voltage-divider.chip.json">view</a></td><td class="size">181 B</td></tr><tr><td><a href="C-button-servo/battery-2s.chip.c"><code>C-button-servo/battery-2s.chip.c</code></a> · <a href="https://github.com/slatorium/slatorium-robotics/blob/main/wokwi-parts/C-button-servo/battery-2s.chip.c">view</a></td><td class="size">4.5 KB</td></tr><tr><td><a href="C-button-servo/battery-2s.chip.json"><code>C-button-servo/battery-2s.chip.json</code></a> · <a href="https://github.com/slatorium/slatorium-robotics/blob/main/wokwi-parts/C-button-servo/battery-2s.chip.json">view</a></td><td class="size">546 B</td></tr><tr><td><a href="C-button-servo/capacitor-1000uf.chip.c"><code>C-button-servo/capacitor-1000uf.chip.c</code></a> · <a href="https://github.com/slatorium/slatorium-robotics/blob/main/wokwi-parts/C-button-servo/capacitor-1000uf.chip.c">view</a></td><td class="size">4.8 KB</td></tr><tr><td><a href="C-button-servo/capacitor-1000uf.chip.json"><code>C-button-servo/capacitor-1000uf.chip.json</code></a> · <a href="https://github.com/slatorium/slatorium-robotics/blob/main/wokwi-parts/C-button-servo/capacitor-1000uf.chip.json">view</a></td><td class="size">154 B</td></tr><tr><td><a href="C-button-servo/diagram.json"><code>C-button-servo/diagram.json</code></a> · <a href="https://github.com/slatorium/slatorium-robotics/blob/main/wokwi-parts/C-button-servo/diagram.json">view</a></td><td class="size">2.1 KB</td></tr><tr><td><a href="C-button-servo/mpm3610.chip.c"><code>C-button-servo/mpm3610.chip.c</code></a> · <a href="https://github.com/slatorium/slatorium-robotics/blob/main/wokwi-parts/C-button-servo/mpm3610.chip.c">view</a></td><td class="size">5.4 KB</td></tr><tr><td><a href="C-button-servo/mpm3610.chip.json"><code>C-button-servo/mpm3610.chip.json</code></a> · <a href="https://github.com/slatorium/slatorium-robotics/blob/main/wokwi-parts/C-button-servo/mpm3610.chip.json">view</a></td><td class="size">192 B</td></tr><tr><td><a href="C-button-servo/servo.chip.c"><code>C-button-servo/servo.chip.c</code></a> · <a href="https://github.com/slatorium/slatorium-robotics/blob/main/wokwi-parts/C-button-servo/servo.chip.c">view</a></td><td class="size">7.7 KB</td></tr><tr><td><a href="C-button-servo/servo.chip.json"><code>C-button-servo/servo.chip.json</code></a> · <a href="https://github.com/slatorium/slatorium-robotics/blob/main/wokwi-parts/C-button-servo/servo.chip.json">view</a></td><td class="size">169 B</td></tr><tr><td><a href="C-button-servo/ubec-5v.chip.c"><code>C-button-servo/ubec-5v.chip.c</code></a> · <a href="https://github.com/slatorium/slatorium-robotics/blob/main/wokwi-parts/C-button-servo/ubec-5v.chip.c">view</a></td><td class="size">5.3 KB</td></tr><tr><td><a href="C-button-servo/ubec-5v.chip.json"><code>C-button-servo/ubec-5v.chip.json</code></a> · <a href="https://github.com/slatorium/slatorium-robotics/blob/main/wokwi-parts/C-button-servo/ubec-5v.chip.json">view</a></td><td class="size">183 B</td></tr><tr><td><a href="D-thumbstick-diwheel/battery-2s.chip.c"><code>D-thumbstick-diwheel/battery-2s.chip.c</code></a> · <a href="https://github.com/slatorium/slatorium-robotics/blob/main/wokwi-parts/D-thumbstick-diwheel/battery-2s.chip.c">view</a></td><td class="size">4.5 KB</td></tr><tr><td><a href="D-thumbstick-diwheel/battery-2s.chip.json"><code>D-thumbstick-diwheel/battery-2s.chip.json</code></a> · <a href="https://github.com/slatorium/slatorium-robotics/blob/main/wokwi-parts/D-thumbstick-diwheel/battery-2s.chip.json">view</a></td><td class="size">546 B</td></tr><tr><td><a href="D-thumbstick-diwheel/dc-motor.chip.c"><code>D-thumbstick-diwheel/dc-motor.chip.c</code></a> · <a href="https://github.com/slatorium/slatorium-robotics/blob/main/wokwi-parts/D-thumbstick-diwheel/dc-motor.chip.c">view</a></td><td class="size">8.6 KB</td></tr><tr><td><a href="D-thumbstick-diwheel/dc-motor.chip.json"><code>D-thumbstick-diwheel/dc-motor.chip.json</code></a> · <a href="https://github.com/slatorium/slatorium-robotics/blob/main/wokwi-parts/D-thumbstick-diwheel/dc-motor.chip.json">view</a></td><td class="size">313 B</td></tr><tr><td><a href="D-thumbstick-diwheel/diagram.json"><code>D-thumbstick-diwheel/diagram.json</code></a> · <a href="https://github.com/slatorium/slatorium-robotics/blob/main/wokwi-parts/D-thumbstick-diwheel/diagram.json">view</a></td><td class="size">2.8 KB</td></tr><tr><td><a href="D-thumbstick-diwheel/drv8833.chip.c"><code>D-thumbstick-diwheel/drv8833.chip.c</code></a> · <a href="https://github.com/slatorium/slatorium-robotics/blob/main/wokwi-parts/D-thumbstick-diwheel/drv8833.chip.c">view</a></td><td class="size">4.1 KB</td></tr><tr><td><a href="D-thumbstick-diwheel/drv8833.chip.json"><code>D-thumbstick-diwheel/drv8833.chip.json</code></a> · <a href="https://github.com/slatorium/slatorium-robotics/blob/main/wokwi-parts/D-thumbstick-diwheel/drv8833.chip.json">view</a></td><td class="size">419 B</td></tr><tr><td><a href="D-thumbstick-diwheel/mpm3610.chip.c"><code>D-thumbstick-diwheel/mpm3610.chip.c</code></a> · <a href="https://github.com/slatorium/slatorium-robotics/blob/main/wokwi-parts/D-thumbstick-diwheel/mpm3610.chip.c">view</a></td><td class="size">5.4 KB</td></tr><tr><td><a href="D-thumbstick-diwheel/mpm3610.chip.json"><code>D-thumbstick-diwheel/mpm3610.chip.json</code></a> · <a href="https://github.com/slatorium/slatorium-robotics/blob/main/wokwi-parts/D-thumbstick-diwheel/mpm3610.chip.json">view</a></td><td class="size">192 B</td></tr><tr><td><a href="D-thumbstick-diwheel/thumbstick.chip.c"><code>D-thumbstick-diwheel/thumbstick.chip.c</code></a> · <a href="https://github.com/slatorium/slatorium-robotics/blob/main/wokwi-parts/D-thumbstick-diwheel/thumbstick.chip.c">view</a></td><td class="size">4.5 KB</td></tr><tr><td><a href="D-thumbstick-diwheel/thumbstick.chip.json"><code>D-thumbstick-diwheel/thumbstick.chip.json</code></a> · <a href="https://github.com/slatorium/slatorium-robotics/blob/main/wokwi-parts/D-thumbstick-diwheel/thumbstick.chip.json">view</a></td><td class="size">497 B</td></tr></tbody></table></section>
+  </main>
+</div>
+<footer class="site"><div class="bar">Made for the <a href="https://www.youtube.com/@slatorium">Slatorium</a> channel. Code: MIT · Docs: CC BY 4.0 · <a href="../licensing.html">Licensing and credit</a>. Hardware is built at your own risk: check every connection with a meter before power-up.</div></footer>
+</body>
+</html>

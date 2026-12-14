@@ -1,0 +1,14 @@
+{
+  "name": "MPM3610 3.3V Buck (Adafruit #4683)",
+  "author": "RhinoAndFlower",
+  "pins": [
+    "VIN",
+    "GND",
+    "",
+    "VOUT"
+  ],
+  "display": {
+    "width": 84,
+    "height": 32
+  }
+}

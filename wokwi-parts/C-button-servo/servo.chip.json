@@ -1,0 +1,14 @@
+{
+  "name": "Servo (MG90D)",
+  "author": "RhinoAndFlower",
+  "pins": [
+    "PWM",
+    "V+",
+    "",
+    "GND"
+  ],
+  "display": {
+    "width": 96,
+    "height": 64
+  }
+}

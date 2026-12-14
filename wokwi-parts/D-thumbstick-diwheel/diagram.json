@@ -1,0 +1,210 @@
+{
+  "version": 1,
+  "author": "RhinoAndFlower",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "board-esp32-s3-devkitc-1",
+      "id": "esp",
+      "top": 40,
+      "left": 0,
+      "attrs": {}
+    },
+    {
+      "type": "chip-drv8833",
+      "id": "drv1",
+      "top": -60,
+      "left": -260,
+      "attrs": {}
+    },
+    {
+      "type": "chip-dc-motor",
+      "id": "mL",
+      "top": -260,
+      "left": -330,
+      "attrs": {
+        "rpm": "200",
+        "ppr": "20"
+      }
+    },
+    {
+      "type": "chip-dc-motor",
+      "id": "mR",
+      "top": -260,
+      "left": -180,
+      "attrs": {
+        "rpm": "200",
+        "ppr": "20"
+      }
+    },
+    {
+      "type": "chip-thumbstick",
+      "id": "stick",
+      "top": 120,
+      "left": 260,
+      "attrs": {
+        "invertY": "1",
+        "centerX": "3",
+        "centerY": "-2",
+        "noise": "1"
+      }
+    },
+    {
+      "type": "chip-battery-2s",
+      "id": "bat",
+      "top": -440,
+      "left": -300,
+      "attrs": {
+        "voltage": "7.4"
+      }
+    },
+    {
+      "type": "chip-mpm3610",
+      "id": "mpm",
+      "top": -440,
+      "left": 40,
+      "attrs": {}
+    }
+  ],
+  "connections": [
+    [
+      "esp:TX",
+      "$serialMonitor:RX",
+      "",
+      []
+    ],
+    [
+      "esp:RX",
+      "$serialMonitor:TX",
+      "",
+      []
+    ],
+    [
+      "esp:4",
+      "drv1:AIN1",
+      "green",
+      []
+    ],
+    [
+      "esp:5",
+      "drv1:AIN2",
+      "green",
+      []
+    ],
+    [
+      "esp:6",
+      "drv1:BIN1",
+      "blue",
+      []
+    ],
+    [
+      "esp:7",
+      "drv1:BIN2",
+      "blue",
+      []
+    ],
+    [
+      "esp:9",
+      "drv1:SLP",
+      "orange",
+      []
+    ],
+    [
+      "esp:10",
+      "drv1:FLT",
+      "purple",
+      []
+    ],
+    [
+      "esp:GND.1",
+      "drv1:GND",
+      "black",
+      []
+    ],
+    [
+      "drv1:AOUT1",
+      "mL:M1",
+      "red",
+      []
+    ],
+    [
+      "drv1:AOUT2",
+      "mL:M2",
+      "black",
+      []
+    ],
+    [
+      "drv1:BOUT1",
+      "mR:M1",
+      "red",
+      []
+    ],
+    [
+      "drv1:BOUT2",
+      "mR:M2",
+      "black",
+      []
+    ],
+    [
+      "esp:3V3.1",
+      "stick:VCC",
+      "red",
+      []
+    ],
+    [
+      "esp:GND.2",
+      "stick:GND",
+      "black",
+      []
+    ],
+    [
+      "esp:3",
+      "stick:VRX",
+      "yellow",
+      []
+    ],
+    [
+      "esp:8",
+      "stick:VRY",
+      "yellow",
+      []
+    ],
+    [
+      "esp:18",
+      "stick:SW",
+      "white",
+      []
+    ],
+    [
+      "bat:VBAT",
+      "drv1:VM",
+      "red",
+      []
+    ],
+    [
+      "bat:VBAT",
+      "mpm:VIN",
+      "red",
+      []
+    ],
+    [
+      "bat:GND",
+      "esp:GND.3",
+      "black",
+      []
+    ],
+    [
+      "mpm:VOUT",
+      "esp:3V3.2",
+      "red",
+      []
+    ],
+    [
+      "mpm:GND",
+      "esp:GND.4",
+      "black",
+      []
+    ]
+  ],
+  "dependencies": {}
+}

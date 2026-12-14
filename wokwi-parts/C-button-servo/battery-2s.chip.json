@@ -1,0 +1,30 @@
+{
+  "name": "2S Li-ion Battery 7.4V",
+  "author": "RhinoAndFlower",
+  "pins": [
+    "VBAT",
+    "GND"
+  ],
+  "controls": [
+    {
+      "id": "voltage",
+      "label": "Pack voltage (V): full 8.4, nominal 7.4, empty 6.0 (below 6.0 = over-drained)",
+      "type": "range",
+      "min": 3.0,
+      "max": 8.4,
+      "step": 0.1
+    },
+    {
+      "id": "switch",
+      "label": "Power switch (0 = off, 1 = on)",
+      "type": "range",
+      "min": 0,
+      "max": 1,
+      "step": 1
+    }
+  ],
+  "display": {
+    "width": 64,
+    "height": 32
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "name": "DC Motor",
+  "author": "RhinoAndFlower",
+  "pins": ["M1", "M2", "ENCB", "ENCA"],
+  "controls": [
+    {
+      "id": "load",
+      "label": "Mechanical load (%)",
+      "type": "range",
+      "min": 0,
+      "max": 100,
+      "step": 1
+    }
+  ],
+  "display": {
+    "width": 80,
+    "height": 96
+  }
+}

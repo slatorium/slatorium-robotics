@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Isaac Sim 6.2 Arm · Slatorium Robotics</title>
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<header class="site">
+  <div class="bar">
+    <a class="brand" href="../index.html">Slatorium Robotics</a>
+    <nav class="main"><a href="../index.html">Home</a><a href="../wokwi-parts/index.html">Wokwi Parts</a><a href="index.html" aria-current="page">Isaac Sim</a><a class="yt" href="https://github.com/slatorium/slatorium-robotics">GitHub ↗</a><a class="yt" href="https://www.youtube.com/@slatorium">YouTube ↗</a></nav>
+  </div>
+</header>
+<div class="layout has-toc">
+  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ol><li><a href="#whats-here">What&#x27;s here</a></li><li><a href="#what-youll-need">What you&#x27;ll need</a></li><li><a href="#step-1-fusion-360-to-urdf">Step 1: Fusion 360 to URDF</a></li><li><a href="#step-2-import-into-isaac-sim-62">Step 2: Import into Isaac Sim 6.2</a></li><li><a href="#step-3-the-arm">Step 3: The arm</a></li><li><a href="#troubleshooting">Troubleshooting</a></li><li><a href="#files">Files</a></li></ol></nav>
+  <main class="content">
+<h1 id="isaac-sim-62-fusion-360-arm-with-potentiometer-control">Isaac Sim 6.2: Fusion 360 Arm with Potentiometer Control</h1>
+<p>Model a 6-DOF arm in Fusion 360, bring it into NVIDIA Isaac Sim 6.2, and
+move it with six potentiometers on an Arduino, or with the keyboard.</p>
+<pre><code>Six pots ──▶ Arduino (A0–A5) ──USB serial──▶ isaac_sim_arm_pot_control.py ──▶ arm in Isaac Sim
+</code></pre>
+<h2 id="whats-here">What's here</h2>
+<pre><code>isaac-sim/
+├── README.md
+├── fusion_tools/
+│   ├── diagnose_joints.py            Fusion script: joint health check
+│   ├── cleanup_ghost_joints.py       Fusion script: removes ghost joints
+│   └── flatten_and_fix_urdf.py       run after export
+└── arm/
+    ├── firmware/potentiometer_arm_6dof/potentiometer_arm_6dof.ino
+    ├── isaac_sim_arm_pot_control.py      arm follows six potentiometers
+    └── isaac_sim_arm_keyboard_control.py arm from the keyboard, no hardware
+</code></pre>
+<p><strong>Status:</strong> the arm scripts and sketch run on Isaac Sim 6.2 with a 6-DOF
+Fusion arm, from the pots and from the keyboard.</p>
+<h2 id="what-youll-need">What you'll need</h2>
+<ul>
+<li>NVIDIA Isaac Sim 6.2</li>
+<li>Fusion 360 with the <code>fusion2urdf</code> exporter, and Python 3 with
+  <code>pip install xacrodoc</code></li>
+<li>For pot control: an Arduino with six analog inputs (written for an
+  Arduino UNO R4), six rotary potentiometers and the Arduino IDE</li>
+<li>A rule worth keeping: when something doesn't match, run the suggested
+  <code>print(...)</code> and work from what it actually prints. Don't guess.</li>
+</ul>
+<h2 id="step-1-fusion-360-to-urdf">Step 1: Fusion 360 to URDF</h2>
+<p>These steps turn a Fusion 360 design into a URDF that Isaac Sim 6.2 can import.</p>
+<p><strong>Tools (once):</strong></p>
+<ul>
+<li>Fusion 360 with the <code>fusion2urdf</code> exporter (its add-in is called
+  <code>URDF_Exporter</code>).</li>
+<li>Python 3 with <code>pip install xacrodoc</code>, for <code>flatten_and_fix_urdf.py</code>.</li>
+</ul>
+<p><strong>In the design:</strong></p>
+<ul>
+<li><strong>Units: mm.</strong> The exporter writes meshes in mm with a 0.001 scale. A
+  design in another unit comes into Isaac Sim about 1000× too big or small.</li>
+<li><strong>One top-level component per rigid part</strong>, bodies only.</li>
+<li><strong>Physical materials on every body</strong> (Modify &gt; Physical Material). Fusion
+  works out each part's mass from them, the exporter writes it into the URDF,
+  and Isaac Sim uses it when Default Density is <code>0.0</code>. Fusion's materials are
+  solid, so lower the density of 3D-printed parts and of mixed-material parts
+  (batteries, motors, boards) until Inspect &gt; Properties shows the real mass.</li>
+<li><strong>Joint names without spaces.</strong> A space comes through as a mangled name
+  like <code>tn__Revolute1_n9</code>.</li>
+<li><strong>Child first, parent second</strong> when you create each joint.</li>
+</ul>
+<p><strong>Before export, check the joints.</strong> <code>URDF_Exporter</code> crashes on a "ghost"
+joint, one that has lost a part but still exists in the design.</p>
+<ol>
+<li>Run <a href="fusion_tools/diagnose_joints.py"><code>fusion_tools/diagnose_joints.py</code></a>
+   as a Fusion <strong>script</strong> (Utilities &gt; Add-Ins &gt; Scripts and Add-Ins, Scripts
+   tab, <strong>+</strong>, Python, then paste the file in and Run). It lists every joint
+   and marks any that are broken.</li>
+<li>If it finds ghost joints, <strong>save a backup of the design</strong>, then run
+   <a href="fusion_tools/cleanup_ghost_joints.py"><code>fusion_tools/cleanup_ghost_joints.py</code></a>
+   the same way. It shows what it will delete and asks before it does.</li>
+</ol>
+<p><strong>Export and flatten:</strong></p>
+<ol>
+<li>Run <code>URDF_Exporter</code> and pick an export folder.</li>
+<li>In a normal terminal (not inside Fusion):</li>
+</ol>
+<p><code>python flatten_and_fix_urdf.py /path/to/export_folder</code></p>
+<p>It flattens xacro output into one <code>.urdf</code> (a flat <code>.urdf</code> is used as it
+   is) and rewrites the <code>package://</code> mesh paths to absolute paths. The result
+   is <code>robot_isaac_ready.urdf</code>: import that one.</p>
+<hr />
+<h2 id="step-2-import-into-isaac-sim-62">Step 2: Import into Isaac Sim 6.2</h2>
+<p>Open <strong>File &gt; Import</strong>, choose <code>robot_isaac_ready.urdf</code>, and use these
+settings in the import dialog:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Section</th>
+<th>Setting</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Model</td>
+<td>Default Density</td>
+<td><code>0.0</code> (use the masses from Fusion)</td>
+</tr>
+<tr>
+<td>Colliders</td>
+<td>Collision From Visuals</td>
+<td><strong>On</strong>, Collider Type <strong>Convex Hull</strong></td>
+</tr>
+<tr>
+<td>Colliders</td>
+<td>Allow Self Collision</td>
+<td>Off</td>
+</tr>
+<tr>
+<td>Options</td>
+<td>Base Type</td>
+<td><strong>Fixed</strong> (bolts the arm's base to the world)</td>
+</tr>
+<tr>
+<td>Options</td>
+<td>Add Reference to Stage</td>
+<td>On</td>
+</tr>
+<tr>
+<td>Options</td>
+<td>Merge Mesh, Debug Mode</td>
+<td>Off</td>
+</tr>
+</tbody>
+</table></div>
+<p>Add a ground with <strong>Create &gt; Physics &gt; Ground Plane</strong> if the stage has none.</p>
+<p><strong>Select the Physics variant.</strong> The 6.2 importer puts all the physics
+(rigid bodies, joints, the Articulation Root) in a variant set called
+<code>Physics</code> (<code>mujoco</code> / <code>none</code> / <code>physics</code> / <code>physx</code>) and may leave <strong>no
+variant selected</strong>. The arm then has shapes only and won't move. Select the
+arm's top prim, then in <strong>Property &gt; Variants</strong> set Physics to <code>physx</code>.</p>
+<p><strong>Finding the Articulation Root:</strong> the arm scripts need its path. This lists every candidate on the stage (Script
+Editor):</p>
+<pre><code class="language-python">import omni.usd
+from pxr import UsdPhysics
+stage = omni.usd.get_context().get_stage()
+print([str(p.GetPath()) for p in stage.Traverse() if p.HasAPI(UsdPhysics.ArticulationRootAPI)])
+</code></pre>
+<p>If it prints an empty list, the Physics variant isn't selected (see above).</p>
+<hr />
+<h2 id="step-3-the-arm">Step 3: The arm</h2>
+<p>The arm follows six potentiometers read by an Arduino, or the keyboard when
+no hardware is connected.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>File</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="arm/firmware/potentiometer_arm_6dof/potentiometer_arm_6dof.ino"><code>arm/firmware/potentiometer_arm_6dof/potentiometer_arm_6dof.ino</code></a></td>
+<td>Reads pots on A0–A5 and sends six angles per line at 115200 baud, about 50 times a second</td>
+</tr>
+<tr>
+<td><a href="arm/isaac_sim_arm_pot_control.py"><code>arm/isaac_sim_arm_pot_control.py</code></a></td>
+<td>Moves the six joints to follow the pots, each one smoothed</td>
+</tr>
+<tr>
+<td><a href="arm/isaac_sim_arm_keyboard_control.py"><code>arm/isaac_sim_arm_keyboard_control.py</code></a></td>
+<td>The same arm from the keyboard, no hardware</td>
+</tr>
+</tbody>
+</table></div>
+<p>Run only one of the two scripts at a time: they would fight over the same
+joints.</p>
+<p><strong>Hardware:</strong> an Arduino with six analog inputs (the sketch was written for
+an Arduino UNO R4) and six ordinary rotary potentiometers, not
+spring-centred thumbsticks. Each pot: wiper to its analog pin, outer legs
+to 5V and GND. A0 drives Revolute 1 (base), through to A5 for Revolute 6.
+If a joint turns the wrong way, swap that pot's outer legs.</p>
+<p><strong>Steps:</strong></p>
+<ol>
+<li>Model and export the arm as in <a href="#step-1-fusion-360-to-urdf">Step 1</a>.
+   Give every joint the limits the real arm has.</li>
+<li>Import <code>robot_isaac_ready.urdf</code> as in <a href="#step-2-import-into-isaac-sim-62">Step 2</a>.</li>
+<li><strong>Give every joint a position drive.</strong> The 6.2 import dialog sets
+   Stiffness and Damping to 0, so the arm flops. Select each joint in the
+   Stage tree and, under Drive &gt; Angular in the Property panel, set
+   Stiffness <code>10000</code> and Damping <code>500</code> as a starting point.</li>
+<li>Find the Articulation Root (<a href="#step-2-import-into-isaac-sim-62">Step 2</a>) and the joint names, and put
+   them in the script's <code>ROBOT_PRIM_PATH</code> and <code>JOINT_NAMES</code>. To list the
+   names after <code>robot.initialize()</code>: <code>print(robot.dof_names)</code>.</li>
+<li>Set <code>MIN_ANGLE_DEG</code> / <code>MAX_ANGLE_DEG</code> to your joint limits, the same in
+   the script and in the sketch.</li>
+<li><strong>Pots:</strong> upload the sketch, close the Serial Monitor, set <code>SERIAL_PORT</code>
+   in <code>isaac_sim_arm_pot_control.py</code>, press <strong>Play</strong>, then paste the script
+   into the Script Editor and Run. It installs <code>pyserial</code> itself on the
+   first run and turns timeline looping on.</li>
+<li><strong>Keyboard:</strong> press Play, then run <code>isaac_sim_arm_keyboard_control.py</code>
+   and click the viewport.</li>
+</ol>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Keys</th>
+<th>Joint (+10° / −10°)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>G / B</td>
+<td>Revolute 1</td>
+</tr>
+<tr>
+<td>H / N</td>
+<td>Revolute 2</td>
+</tr>
+<tr>
+<td>J / M</td>
+<td>Revolute 3</td>
+</tr>
+<tr>
+<td>K / ,</td>
+<td>Revolute 4</td>
+</tr>
+<tr>
+<td>L / .</td>
+<td>Revolute 5</td>
+</tr>
+<tr>
+<td>; / /</td>
+<td>Revolute 6</td>
+</tr>
+<tr>
+<td>V</td>
+<td>All joints back to the pose they had when the script started</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong><code>SMOOTHING</code></strong> (0.1) sets how fast each joint catches up with its pot.
+1.0 snaps straight to the new angle, which makes the base shake; smaller is
+smoother and slower.</p>
+<p><strong>If the arm moves wrongly:</strong> a joint that sags or flops has no drive (step
+3 above). If V resets to a sagging pose, the script was started while the arm was
+flopping: Stop, Play, and run it again once the arm holds its pose.</p>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Arm has shapes but nothing moves; a script finds no Articulation Root</td>
+<td>Physics variant not selected: Property &gt; Variants &gt; Physics = <code>physx</code> (<a href="#step-2-import-into-isaac-sim-62">Step 2</a>)</td>
+</tr>
+<tr>
+<td>Joints sag or flop</td>
+<td>No position drives: set Stiffness and Damping on each joint (<a href="#step-3-the-arm">Step 3</a>, step 3)</td>
+</tr>
+<tr>
+<td>A joint name isn't found</td>
+<td>Use the names <code>print(robot.dof_names)</code> lists. Mangled names (<code>tn__...</code>) mean a space in the Fusion joint name</td>
+</tr>
+<tr>
+<td>Arm is about 1000× too big or small</td>
+<td>The Fusion design wasn't in mm (<a href="#step-1-fusion-360-to-urdf">Step 1</a>)</td>
+</tr>
+<tr>
+<td><code>URDF_Exporter</code> crashes</td>
+<td>A ghost joint: run <code>diagnose_joints.py</code>, then <code>cleanup_ghost_joints.py</code> (<a href="#step-1-fusion-360-to-urdf">Step 1</a>)</td>
+</tr>
+<tr>
+<td>Arm falls through the floor</td>
+<td>No ground (Create &gt; Physics &gt; Ground Plane), or Collision From Visuals was off</td>
+</tr>
+<tr>
+<td>Can't open the port, <code>Access denied</code></td>
+<td>Another program has it, usually the Arduino Serial Monitor. Close it</td>
+</tr>
+<tr>
+<td>Works, then stops after a minute or so</td>
+<td>Windows USB power saving: Device Manager &gt; Ports &gt; the port &gt; Properties &gt; Power Management &gt; untick "Allow the computer to turn off this device". Then reseat the USB cable</td>
+</tr>
+<tr>
+<td>Keys do nothing</td>
+<td>Click the viewport first</td>
+</tr>
+</tbody>
+</table></div><section class="files"><h2 id="files">Files</h2><a class="button" href="../downloads/isaac-sim.zip">Download all (isaac-sim.zip)</a><table><thead><tr><th>File</th><th>Size</th></tr></thead><tbody><tr><td><a href="arm/firmware/potentiometer_arm_6dof/potentiometer_arm_6dof.ino"><code>arm/firmware/potentiometer_arm_6dof/potentiometer_arm_6dof.ino</code></a> · <a href="https://github.com/slatorium/slatorium-robotics/blob/main/isaac-sim/arm/firmware/potentiometer_arm_6dof/potentiometer_arm_6dof.ino">view</a></td><td class="size">2.0 KB</td></tr><tr><td><a href="arm/isaac_sim_arm_keyboard_control.py"><code>arm/isaac_sim_arm_keyboard_control.py</code></a> · <a href="https://github.com/slatorium/slatorium-robotics/blob/main/isaac-sim/arm/isaac_sim_arm_keyboard_control.py">view</a></td><td class="size">10.1 KB</td></tr><tr><td><a href="arm/isaac_sim_arm_pot_control.py"><code>arm/isaac_sim_arm_pot_control.py</code></a> · <a href="https://github.com/slatorium/slatorium-robotics/blob/main/isaac-sim/arm/isaac_sim_arm_pot_control.py">view</a></td><td class="size">12.3 KB</td></tr><tr><td><a href="fusion_tools/cleanup_ghost_joints.py"><code>fusion_tools/cleanup_ghost_joints.py</code></a> · <a href="https://github.com/slatorium/slatorium-robotics/blob/main/isaac-sim/fusion_tools/cleanup_ghost_joints.py">view</a></td><td class="size">3.1 KB</td></tr><tr><td><a href="fusion_tools/diagnose_joints.py"><code>fusion_tools/diagnose_joints.py</code></a> · <a href="https://github.com/slatorium/slatorium-robotics/blob/main/isaac-sim/fusion_tools/diagnose_joints.py">view</a></td><td class="size">4.2 KB</td></tr><tr><td><a href="fusion_tools/flatten_and_fix_urdf.py"><code>fusion_tools/flatten_and_fix_urdf.py</code></a> · <a href="https://github.com/slatorium/slatorium-robotics/blob/main/isaac-sim/fusion_tools/flatten_and_fix_urdf.py">view</a></td><td class="size">4.5 KB</td></tr></tbody></table></section>
+  </main>
+</div>
+<footer class="site"><div class="bar">Made for the <a href="https://www.youtube.com/@slatorium">Slatorium</a> channel. Code: MIT · Docs: CC BY 4.0 · <a href="../licensing.html">Licensing and credit</a>. Hardware is built at your own risk: check every connection with a meter before power-up.</div></footer>
+</body>
+</html>

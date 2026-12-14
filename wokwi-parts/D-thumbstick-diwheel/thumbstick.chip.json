@@ -1,0 +1,11 @@
+{
+  "name": "Thumbstick",
+  "author": "RhinoAndFlower",
+  "pins": ["VCC", "GND", "", "SW", "VRY", "VRX"],
+  "controls": [
+    { "id": "x", "label": "X (left ← → right) %", "type": "range", "min": -100, "max": 100, "step": 1 },
+    { "id": "y", "label": "Y (down ← → up) %", "type": "range", "min": -100, "max": 100, "step": 1 },
+    { "id": "press", "label": "Press (0 = up, 1 = pressed)", "type": "range", "min": 0, "max": 1, "step": 1 }
+  ],
+  "display": { "width": 64, "height": 64 }
+}

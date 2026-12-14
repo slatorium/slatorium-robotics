@@ -1,0 +1,14 @@
+{
+  "name": "5V UBEC (Adafruit #1385)",
+  "author": "RhinoAndFlower",
+  "pins": [
+    "VIN",
+    "GND",
+    "",
+    "VOUT"
+  ],
+  "display": {
+    "width": 84,
+    "height": 32
+  }
+}

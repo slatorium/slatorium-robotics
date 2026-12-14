@@ -1,0 +1,14 @@
+{
+  "name": "Voltage Divider 100k/33k",
+  "author": "RhinoAndFlower",
+  "pins": [
+    "IN",
+    "GND",
+    "",
+    "OUT"
+  ],
+  "display": {
+    "width": 48,
+    "height": 32
+  }
+}

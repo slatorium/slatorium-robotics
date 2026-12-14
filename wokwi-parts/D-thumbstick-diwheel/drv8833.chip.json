@@ -1,0 +1,30 @@
+{
+  "name": "DRV8833",
+  "author": "RhinoAndFlower",
+  "pins": [
+    "SLP",
+    "AIN1",
+    "AIN2",
+    "BIN1",
+    "BIN2",
+    "FLT",
+    "GND",
+    "VM",
+    "ASEN",
+    "BSEN",
+    "BOUT2",
+    "BOUT1",
+    "AOUT2",
+    "AOUT1"
+  ],
+  "controls": [
+    {
+      "id": "fault",
+      "label": "Simulate fault (overcurrent / thermal)",
+      "type": "range",
+      "min": 0,
+      "max": 1,
+      "step": 1
+    }
+  ]
+}

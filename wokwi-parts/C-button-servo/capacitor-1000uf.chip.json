@@ -1,0 +1,12 @@
+{
+  "name": "1000uF Capacitor",
+  "author": "RhinoAndFlower",
+  "pins": [
+    "POS",
+    "NEG"
+  ],
+  "display": {
+    "width": 48,
+    "height": 32
+  }
+}

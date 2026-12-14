@@ -1,0 +1,154 @@
+{
+  "version": 1,
+  "author": "RhinoAndFlower",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "board-esp32-s3-devkitc-1",
+      "id": "esp",
+      "top": 0,
+      "left": 0,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btn1",
+      "top": 60,
+      "left": -200,
+      "attrs": {
+        "color": "green",
+        "label": "Button 1"
+      }
+    },
+    {
+      "type": "chip-servo",
+      "id": "servo1",
+      "top": 40,
+      "left": 330,
+      "attrs": {}
+    },
+    {
+      "type": "chip-battery-2s",
+      "id": "bat",
+      "top": -260,
+      "left": -260,
+      "attrs": {
+        "voltage": "7.4"
+      }
+    },
+    {
+      "type": "chip-mpm3610",
+      "id": "mpm",
+      "top": -260,
+      "left": -20,
+      "attrs": {}
+    },
+    {
+      "type": "chip-ubec-5v",
+      "id": "ubec",
+      "top": -140,
+      "left": 230,
+      "attrs": {}
+    },
+    {
+      "type": "chip-capacitor-1000uf",
+      "id": "cap",
+      "top": -40,
+      "left": 470,
+      "attrs": {}
+    }
+  ],
+  "connections": [
+    [
+      "esp:TX",
+      "$serialMonitor:RX",
+      "",
+      []
+    ],
+    [
+      "esp:RX",
+      "$serialMonitor:TX",
+      "",
+      []
+    ],
+    [
+      "esp:16",
+      "btn1:1.r",
+      "green",
+      []
+    ],
+    [
+      "btn1:2.r",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "bat:VBAT",
+      "mpm:VIN",
+      "red",
+      []
+    ],
+    [
+      "bat:GND",
+      "esp:GND.2",
+      "black",
+      []
+    ],
+    [
+      "mpm:VOUT",
+      "esp:3V3.1",
+      "white",
+      []
+    ],
+    [
+      "mpm:GND",
+      "esp:GND.3",
+      "black",
+      []
+    ],
+    [
+      "bat:VBAT",
+      "ubec:VIN",
+      "red",
+      []
+    ],
+    [
+      "ubec:GND",
+      "esp:GND.4",
+      "black",
+      []
+    ],
+    [
+      "ubec:VOUT",
+      "servo1:V+",
+      "red",
+      []
+    ],
+    [
+      "servo1:GND",
+      "ubec:GND",
+      "black",
+      []
+    ],
+    [
+      "cap:POS",
+      "ubec:VOUT",
+      "red",
+      []
+    ],
+    [
+      "cap:NEG",
+      "ubec:GND",
+      "black",
+      []
+    ],
+    [
+      "esp:41",
+      "servo1:PWM",
+      "orange",
+      []
+    ]
+  ],
+  "dependencies": {}
+}
